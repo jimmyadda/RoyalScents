@@ -57,11 +57,15 @@ def initialize():
 
 
 def migrate_order_status():
-    old = "CHECK(status IN ('received','packing','out_for_delivery','delivered'))"
-    new = "CHECK(status IN ('received','packing','warehouse_departed','out_for_delivery','delivered'))"
+    old_checks = (
+        "CHECK(status IN ('received','packing','out_for_delivery','delivered'))",
+        "CHECK(status IN ('received','packing','warehouse_departed','out_for_delivery','delivered'))",
+    )
+    new = "CHECK(status IN ('received','packing','warehouse_departed','out_for_delivery','delivered','cancelled'))"
     with connection(write=True, foreign_keys=False) as db:
         declaration = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='orders'").fetchone()[0]
-        if old not in declaration:
+        old = next((check for check in old_checks if check in declaration), None)
+        if old is None:
             return
 
         # Rebuild the table to widen the CHECK constraint without changing existing status values.

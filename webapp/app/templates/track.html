@@ -11,10 +11,12 @@
   <h1>מעקב אחר ההזמנה</h1>
   <p>{{ method_label }} · {{ order.delivery_fee|ils if order.delivery_fee else 'חינם' }}</p>
   <p><strong>סך ההזמנה {{ order.total|ils }}</strong></p>
-  <ol class="timeline">
+  {% if status == "cancelled" %}
+  <p class="cancelled-status"><strong>ההזמנה בוטלה</strong></p>
+  {% else %}<ol class="timeline">
   {% for key, label in steps.items() %}<li data-step="{{ key }}" class="{{ 'current' if key == status else '' }}" {% if key == status %}aria-current="step"{% endif %}>{{ label }}</li>{% endfor %}
-  </ol>
-  {% if order.fulfillment_method == "delivery" %}
+  </ol>{% endif %}
+  {% if order.fulfillment_method == "delivery" and status != "cancelled" %}
   <p data-map-status role="status">המפה תופיע כשמיקום השליח יהיה זמין.</p>
   <div id="map" aria-label="מפת המשלוח" hidden></div>
   {% endif %}

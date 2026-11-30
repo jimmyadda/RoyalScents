@@ -11,10 +11,6 @@
 <section id="collection" class="collection">
   <div class="section-head"><h2>קולקציית הבשמים</h2><span data-results>{{ products|length }} בשמים</span></div>
   {% if products %}
-  <div class="filters" aria-label="משפחות ניחוח">
-    <button class="chip" type="button" aria-pressed="true" data-category="">כל הניחוחות</button>
-    {% for category in categories %}<button class="chip" type="button" aria-pressed="false" data-category="{{ category }}">{{ category }}</button>{% endfor %}
-  </div>
   <div class="catalog-filters">
     <label>למי הבושם?<select data-filter-gender>
       <option value="">הכול</option>

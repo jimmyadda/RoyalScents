@@ -12,13 +12,16 @@
 <title>{% block title %}אורי בשמים{% endblock %}</title>
 {% block head %}{% endblock %}
 <script src="{{ url_for('static', filename='main.js') }}" defer></script>
+<script src="{{ url_for('static', filename='accessibility.js') }}" defer></script>
 </head>
 <body>
+<a class="skip-link" href="#content">דילוג לתוכן הראשי</a>
 <header class="bar">
   <a class="brand" dir="ltr" aria-label="אורי בשמים" href="{{ url_for('pages.home') }}">ORI<span>PARFUMS</span></a>
   <nav aria-label="ניווט ראשי">
     <a href="{{ url_for('pages.home') }}#collection">הקולקציה</a>
     <a href="{{ url_for('pages.my_orders') }}">ההזמנות שלי</a>
+    {% if can_manage_orders %}<a class="admin-nav" href="{{ url_for('pages.admin_dashboard') }}">פאנל ניהול</a>{% endif %}
     <a href="{{ url_for('pages.bag') }}">סל <span class="badge" data-count>{{ count|default(0) }}</span></a>
   </nav>
 </header>
@@ -30,6 +33,16 @@
   <a href="{{ url_for('pages.home') }}#collection"><span aria-hidden="true">✧</span>הקולקציה</a>
   <a href="{{ url_for('pages.bag') }}"><span aria-hidden="true">▢</span>סל <small data-count>{{ count|default(0) }}</small></a>
 </nav>
+<button class="accessibility-trigger" type="button" aria-controls="accessibility-panel" aria-expanded="false" aria-label="פתיחת תפריט נגישות">♿</button>
+<aside class="accessibility-panel" id="accessibility-panel" aria-label="תפריט נגישות" hidden>
+  <div class="accessibility-head"><strong>התאמות נגישות</strong><button type="button" class="accessibility-close" aria-label="סגירת תפריט נגישות">×</button></div>
+  <button type="button" data-accessibility="font">הגדלת טקסט</button>
+  <button type="button" data-accessibility="contrast">ניגודיות גבוהה</button>
+  <button type="button" data-accessibility="grayscale">גווני אפור</button>
+  <button type="button" data-accessibility="links">הדגשת קישורים</button>
+  <button type="button" data-accessibility="readable">גופן קריא</button>
+  <button type="button" data-accessibility="reset">איפוס התאמות</button>
+</aside>
 <div class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

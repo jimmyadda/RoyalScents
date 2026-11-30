@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}הזמנת נהג ל־Telegram | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel">
+  <a class="back" href="{{ url_for('pages.admin_drivers') }}">→ חזרה לנהגים</a>
+  <h1>קישור חיבור לנהג</h1>
+  <p>הקישור אישי, חד־פעמי ותקף ל־15 דקות. יש לשלוח אותו לנהג המתאים בלבד.</p>
+  <div class="stack">
+    <label>קישור Telegram<input id="telegram-invite" readonly dir="ltr" value="{{ invite_url }}"></label>
+    <button class="button" type="button" onclick="navigator.clipboard.writeText(document.getElementById('telegram-invite').value)">העתקת הקישור</button>
+    <a class="button secondary" href="{{ invite_url }}" target="_blank" rel="noopener">פתיחה ב־Telegram</a>
+  </div>
+</section>
+{% endblock %}

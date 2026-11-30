@@ -1,9 +1,7 @@
 const cards = [...document.querySelectorAll("[data-product]")];
-const filters = [...document.querySelectorAll("[data-category]")];
 const search = document.querySelector("[data-search]");
 const gender = document.querySelector("[data-filter-gender]");
 const brand = document.querySelector("[data-filter-brand]");
-let category = "";
 
 function normalize(value) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
@@ -13,8 +11,7 @@ function filterProducts() {
   const term = normalize(search.value.trim());
   let matches = 0;
   cards.forEach((card) => {
-    const show = (!category || card.dataset.family === category)
-      && (!gender.value || card.dataset.gender === gender.value)
+    const show = (!gender.value || card.dataset.gender === gender.value)
       && (!brand.value || normalize(card.dataset.brand) === normalize(brand.value))
       && term.split(/\s+/).every((word) => normalize(card.dataset.text).includes(word));
     card.hidden = !show;
@@ -24,11 +21,6 @@ function filterProducts() {
   document.querySelector("[data-results]").textContent = `${matches} ${matches === 1 ? "בושם" : "בשמים"}`;
 }
 
-filters.forEach((button) => button.addEventListener("click", () => {
-  category = button.dataset.category;
-  filters.forEach((filter) => filter.setAttribute("aria-pressed", String(filter === button)));
-  filterProducts();
-}));
 search?.addEventListener("input", filterProducts);
 gender?.addEventListener("change", filterProducts);
 brand?.addEventListener("change", filterProducts);

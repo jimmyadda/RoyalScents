@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS orders (
   token TEXT UNIQUE NOT NULL, cart_id TEXT UNIQUE NOT NULL REFERENCES carts(id),
   name TEXT NOT NULL, address TEXT NOT NULL, phone TEXT NOT NULL,
   total INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received','packing','warehouse_departed','out_for_delivery','delivered')),
+  status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received','packing','warehouse_departed','out_for_delivery','delivered','cancelled')),
   destination_lat REAL, destination_lon REAL, courier_lat REAL, courier_lon REAL, courier_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS order_items (
@@ -62,4 +62,23 @@ CREATE TABLE IF NOT EXISTS drivers (
   name TEXT NOT NULL,
   phone TEXT NOT NULL,
   active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS telegram_links (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash TEXT UNIQUE NOT NULL,
+  role TEXT NOT NULL CHECK(role IN ('client','driver')),
+  target_id INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS telegram_links_target ON telegram_links(role,target_id,expires_at);
+
+CREATE TABLE IF NOT EXISTS telegram_accounts (
+  telegram_user_id INTEGER PRIMARY KEY,
+  chat_id INTEGER UNIQUE NOT NULL,
+  role TEXT NOT NULL CHECK(role IN ('client','driver')),
+  target_id INTEGER NOT NULL,
+  linked_at INTEGER NOT NULL,
+  UNIQUE(role,target_id)
 );

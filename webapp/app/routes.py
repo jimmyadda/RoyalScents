@@ -12,7 +12,7 @@ from flask import (Blueprint, abort, current_app, flash, jsonify, redirect,
                    render_template, request, session, url_for)
 
 from .commands import GENDERS
-from .handlers import auth, delivery, geocoding, shop
+from .handlers import auth, bot_service, delivery, geocoding, shop, telegram_links
 from .handlers.outbox import send_pending
 from .mail import send
 from .perfume_descriptions import DESCRIPTIONS
@@ -39,7 +39,7 @@ def ils(cents):
 @pages.get("/")
 def home():
     rows = shop.catalog()
-    return render_template("home.html", products=rows, categories=sorted({row["category"] for row in rows}),
+    return render_template("home.html", products=rows,
                            genders=GENDERS, brands=sorted({row["inspired_brand"] for row in rows if row["inspired_brand"]}, key=str.casefold),
                            fragrance_price=shop.FRAGRANCE_PRICE, pair_price=shop.PAIR_PRICE,
                            count=sum(row["quantity"] for row in shop.read_cart(cart_id())))
@@ -195,7 +195,7 @@ def order():
             destination = delivery.parse_destination(request.form.get("latitude", ""), request.form.get("longitude", ""))
         order_id, token = shop.place_order(
             cart_id(), session["client"], name, address, phone, bool(cfg["ORDER_ALERT_EMAIL"]),
-            bool(cfg["TELEGRAM_BOT_TOKEN"] and cfg["TELEGRAM_CHAT_ID"]), fulfillment_method=method, destination=destination
+            bool(cfg["TELEGRAM_ADMIN_ALERTS"] and cfg["TELEGRAM_SERVICE_URL"]), fulfillment_method=method, destination=destination
         )
     except ValueError as error:
         flash(str(error))
@@ -204,6 +204,7 @@ def order():
     if method == "delivery" and destination is None and cfg["GEOCODING_URL"]:
         geocoding.fill_destination(order_id)
     send_pending(order_id)
+    bot_service.notify_customer(order_id)
     flash("ההזמנה התקבלה.")
     return redirect(url_for("pages.track", token=token), 303)
 
@@ -262,6 +263,76 @@ def courier():
     return "", 204
 
 
+def internal_required(view):
+    @wraps(view)
+    def protected(*args, **kwargs):
+        secret = current_app.config["INTERNAL_API_SECRET"]
+        header = request.headers.get("Authorization", "")
+        if not secret or not secrets.compare_digest(header.encode(), f"Bearer {secret}".encode()):
+            abort(401)
+        return view(*args, **kwargs)
+    return protected
+
+
+@pages.post("/internal/telegram/link/consume")
+@internal_required
+def telegram_internal_consume():
+    data = request.get_json(silent=True) or {}
+    try:
+        role, target_id = telegram_links.consume(data.get("token", ""), data.get("telegram_user_id"), data.get("chat_id"))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    return jsonify(role=role, target_id=target_id)
+
+
+@pages.get("/internal/telegram/account/<int:telegram_user_id>")
+@internal_required
+def telegram_internal_account(telegram_user_id):
+    account = telegram_links.account_by_telegram_user(telegram_user_id)
+    return (jsonify(role=account["role"], target_id=account["target_id"]) if account else ("", 404))
+
+
+@pages.get("/internal/telegram/customers/<int:telegram_user_id>/orders")
+@internal_required
+def telegram_internal_customer_orders(telegram_user_id):
+    base = current_app.config["PUBLIC_URL"]
+    rows = [{"id": row["id"], "status": delivery.status_label(row["fulfillment_method"], row["status"]),
+             "total": ils(row["total"]), "url": f"{base}/track/{row['token']}"}
+            for row in telegram_links.customer_orders(telegram_user_id)]
+    return jsonify(orders=rows)
+
+
+@pages.get("/internal/telegram/drivers/<int:telegram_user_id>/deliveries")
+@internal_required
+def telegram_internal_driver_deliveries(telegram_user_id):
+    base = current_app.config["PUBLIC_URL"]
+    rows = [{"id": row["id"], "name": row["name"], "address": row["address"],
+             "url": f"{base}/driver/{row['driver_token']}"}
+            for row in telegram_links.driver_deliveries(telegram_user_id)]
+    return jsonify(deliveries=rows)
+
+
+@pages.get("/internal/telegram/orders/<int:order_id>/customer")
+@internal_required
+def telegram_internal_customer_notification(order_id):
+    row = telegram_links.customer_notification(order_id)
+    if not row:
+        return "", 404
+    return jsonify(chat_id=row["chat_id"], id=row["id"],
+                   status=delivery.status_label(row["fulfillment_method"], row["status"]),
+                   url=f"{current_app.config['PUBLIC_URL']}/track/{row['token']}")
+
+
+@pages.get("/internal/telegram/orders/<int:order_id>/driver")
+@internal_required
+def telegram_internal_driver_notification(order_id):
+    row = telegram_links.driver_notification(order_id)
+    if not row:
+        return "", 404
+    return jsonify(chat_id=row["chat_id"], id=row["id"], name=row["name"], address=row["address"],
+                   url=f"{current_app.config['PUBLIC_URL']}/driver/{row['driver_token']}")
+
+
 def admin_required(view):
     @wraps(view)
     def protected(*args, **kwargs):
@@ -277,18 +348,24 @@ def admin_required(view):
 
 
 @pages.get("/admin")
+@admin_required
+def admin_dashboard():
+    return render_template("admin_dashboard.html")
+
+
 @pages.get("/admin/orders")
 @admin_required
 def admin_orders():
     status = request.args.get("status", "")
-    if status not in delivery.STEPS:
+    if status not in delivery.STATUSES:
         status = ""
     search = request.args.get("q", "").strip()[:120]
     page = min(max(1, request.args.get("page", 1, type=int)), 100_000_000)
     rows, pages_count = delivery.orders_for_admin(status, search, page)
     if page > max(1, pages_count):
         return redirect(url_for("pages.admin_orders", status=status, q=search, page=max(1, pages_count)))
-    return render_template("admin_orders.html", orders=rows, steps=delivery.STEPS, pickup_steps=delivery.order_steps("pickup"), status=status,
+    return render_template("admin_orders.html", orders=rows, statuses=delivery.STATUSES,
+                           pickup_steps=delivery.order_steps("pickup"), status_label=delivery.status_label, status=status,
                            search=search, page=page, pages_count=pages_count)
 
 
@@ -300,10 +377,11 @@ def admin_order(order_id):
         abort(404)
     labels = delivery.order_steps(row["fulfillment_method"])
     steps = list(labels)
-    index = steps.index(row["status"])
-    following = steps[index + 1] if index + 1 < len(steps) else None
+    index = steps.index(row["status"]) if row["status"] in steps else -1
+    following = steps[index + 1] if index >= 0 and index + 1 < len(steps) else None
     return render_template("admin_order.html", order=row, lines=lines, steps=labels,
-                           following=following, method_label=delivery.OPTIONS[row["fulfillment_method"]][0],
+                           following=following, status_label=delivery.status_label(row["fulfillment_method"], row["status"]),
+                           method_label=delivery.OPTIONS[row["fulfillment_method"]][0],
                            drivers=delivery.drivers(), public_url=current_app.config["PUBLIC_URL"],
                            geocoding_configured=bool(current_app.config["GEOCODING_URL"]))
 
@@ -321,6 +399,7 @@ def admin_update(order_id):
         flash(str(error))
     else:
         flash("ההזמנה עודכנה.")
+        bot_service.notify_customer(order_id)
     return redirect(url_for("pages.admin_order", order_id=order_id), 303)
 
 
@@ -379,7 +458,31 @@ def my_orders():
         session["admin_next"] = url_for("pages.my_orders")
         return redirect(url_for("pages.login"), 303)
     return render_template("my_orders.html", orders=delivery.customer_orders(client),
-                           order_steps=delivery.order_steps)
+                           status_label=delivery.status_label,
+                           telegram_account=telegram_links.client_account(client),
+                           telegram_configured=bot_service.configured())
+
+
+@pages.post("/my-orders/telegram/connect")
+def connect_customer_telegram():
+    client = session.get("client")
+    if not client:
+        return redirect(url_for("pages.login"), 303)
+    if not bot_service.configured():
+        flash("חיבור Telegram עדיין לא הוגדר בחנות.")
+        return redirect(url_for("pages.my_orders"), 303)
+    token = telegram_links.create("client", client)
+    return redirect(bot_service.bot_link(token), 303)
+
+
+@pages.post("/my-orders/telegram/disconnect")
+def disconnect_customer_telegram():
+    client = session.get("client")
+    if not client:
+        return redirect(url_for("pages.login"), 303)
+    telegram_links.disconnect_client(client)
+    flash("החיבור ל־Telegram נותק.")
+    return redirect(url_for("pages.my_orders"), 303)
 
 
 @pages.get("/my-orders/<int:order_id>")
@@ -394,6 +497,26 @@ def my_order(order_id):
     return redirect(url_for("pages.track", token=row["token"]))
 
 
+@pages.post("/my-orders/<int:order_id>/cancel")
+def cancel_my_order(order_id):
+    client = session.get("client")
+    if not client:
+        session["admin_next"] = url_for("pages.my_orders")
+        return redirect(url_for("pages.login"), 303)
+    if not 0 < order_id < 2**63:
+        abort(404)
+    try:
+        delivery.cancel_customer_order(client, order_id)
+    except LookupError:
+        abort(404)
+    except ValueError as error:
+        flash(str(error))
+    else:
+        flash("ההזמנה בוטלה והמלאי עודכן.")
+        bot_service.notify_customer(order_id)
+    return redirect(url_for("pages.my_orders"), 303)
+
+
 @pages.route("/admin/drivers", methods=["GET", "POST"])
 @admin_required
 def admin_drivers():
@@ -406,7 +529,29 @@ def admin_drivers():
         else:
             flash("יש להזין שם ומספר טלפון תקינים.")
         return redirect(url_for("pages.admin_drivers"), 303)
-    return render_template("admin_drivers.html", drivers=delivery.drivers())
+    return render_template("admin_drivers.html", drivers=telegram_links.driver_rows(),
+                           telegram_configured=bot_service.configured())
+
+
+@pages.post("/admin/drivers/<int:driver_id>/telegram-invite")
+@admin_required
+def admin_driver_telegram_invite(driver_id):
+    if not bot_service.configured():
+        flash("יש להגדיר תחילה את בוט Telegram.")
+        return redirect(url_for("pages.admin_drivers"), 303)
+    try:
+        token = telegram_links.create("driver", driver_id)
+    except LookupError:
+        abort(404)
+    return render_template("telegram_driver_invite.html", invite_url=bot_service.bot_link(token))
+
+
+@pages.post("/admin/drivers/<int:driver_id>/telegram-disconnect")
+@admin_required
+def admin_driver_telegram_disconnect(driver_id):
+    telegram_links.disconnect_driver(driver_id)
+    flash("חיבור הנהג ל־Telegram נותק.")
+    return redirect(url_for("pages.admin_drivers"), 303)
 
 
 @pages.post("/admin/drivers/<int:driver_id>/remove")
@@ -414,6 +559,7 @@ def admin_drivers():
 def admin_remove_driver(driver_id):
     if not 0 < driver_id < 2**63:
         abort(404)
+    telegram_links.disconnect_driver(driver_id)
     delivery.remove_driver(driver_id)
     flash("הנהג הוסר. קישורי השיתוף שלו בוטלו.")
     return redirect(url_for("pages.admin_drivers"), 303)
@@ -434,6 +580,8 @@ def admin_assign_driver(order_id):
         flash(str(error))
     else:
         flash("שיוך הנהג עודכן.")
+        if driver_id is not None:
+            bot_service.notify_driver(order_id)
     return redirect(url_for("pages.admin_order", order_id=order_id), 303)
 
 

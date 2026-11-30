@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}פאנל ניהול | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel admin-panel">
+  <p class="eyebrow">ADMIN</p>
+  <h1>פאנל ניהול</h1>
+  <p>ניהול החנות מרוכז כאן ונפרד מאזור ההזמנות האישי.</p>
+  <nav class="admin-menu" aria-label="אפשרויות ניהול">
+    <a class="button" href="{{ url_for('pages.admin_orders') }}">ניהול הזמנות</a>
+    <a class="button secondary" href="{{ url_for('pages.admin_inventory') }}">ניהול מלאי</a>
+    <a class="button secondary" href="{{ url_for('pages.admin_drivers') }}">ניהול נהגים</a>
+  </nav>
+  <form class="signout" method="post" action="{{ url_for('pages.logout') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="chip">יציאה מהחשבון</button>
+  </form>
+</section>
+{% endblock %}

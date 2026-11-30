@@ -6,24 +6,18 @@ from flask import current_app
 from ..mail import send
 from .db import connection
 from .delivery import OPTIONS
+from .bot_service import notify_admin
 
 
 def send_telegram(content):
-    config = current_app.config
-    if config["DEMO"]:
-        current_app.logger.warning("Demo Telegram | %s", content)
-        return
-    url = f"https://api.telegram.org/bot{config['TELEGRAM_BOT_TOKEN']}/sendMessage"
-    response = requests.post(url, json={"chat_id": config["TELEGRAM_CHAT_ID"], "text": content}, timeout=8)
-    response.raise_for_status()
-    if response.json().get("ok") is not True:
-        raise ValueError("Telegram rejected the notification.")
+    if not notify_admin(content):
+        raise OSError("Telegram service unavailable.")
 
 
 def send_pending(order_id=None):
     config = current_app.config
     email = config["ORDER_ALERT_EMAIL"]
-    telegram = bool(config["TELEGRAM_BOT_TOKEN"] and config["TELEGRAM_CHAT_ID"])
+    telegram = bool(config["TELEGRAM_ADMIN_ALERTS"] and config["TELEGRAM_SERVICE_URL"])
     with connection() as db:
         orders = db.execute("""SELECT o.id,o.token,o.fulfillment_method,o.delivery_fee,o.total,c.email FROM email_outbox e
             JOIN orders o ON e.order_id=o.id JOIN clients c ON c.id=o.client_id

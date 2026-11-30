@@ -23,8 +23,10 @@ def create_app(config=None):
         SMTP_PASSWORD=os.getenv("SMTP_PASSWORD"), SMTP_SSL=os.getenv("SMTP_SSL") == "1",
         ADMIN_EMAILS=frozenset(email.strip().lower() for email in os.getenv("ADMIN_EMAILS", "").split(",") if email.strip()),
         ORDER_ALERT_EMAIL=os.getenv("ORDER_ALERT_EMAIL", "").strip(),
-        TELEGRAM_BOT_TOKEN=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
-        TELEGRAM_CHAT_ID=os.getenv("TELEGRAM_CHAT_ID", "").strip(),
+        TELEGRAM_BOT_USERNAME=os.getenv("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@"),
+        TELEGRAM_SERVICE_URL=os.getenv("TELEGRAM_SERVICE_URL", "").rstrip("/"),
+        TELEGRAM_ADMIN_ALERTS=os.getenv("TELEGRAM_ADMIN_ALERTS") == "1",
+        INTERNAL_API_SECRET=os.getenv("INTERNAL_API_SECRET", "").strip(),
         COURIER_API_KEY=os.getenv("COURIER_API_KEY", ""),
         GEOCODING_URL=os.getenv("GEOCODING_URL", "").strip(),
         ROUTING_URL=os.getenv("ROUTING_URL", "").rstrip("/"),
@@ -54,7 +56,7 @@ def create_app(config=None):
             return
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(32)
-        if request.method == "POST" and request.endpoint != "pages.courier":
+        if request.method == "POST" and request.endpoint != "pages.courier" and not request.path.startswith("/internal/telegram/"):
             token = request.headers.get("X-CSRF-Token") or request.form.get("csrf", "")
             if not secrets.compare_digest(token.encode(), session["csrf"].encode()):
                 abort(400, "יש לרענן את הדף ולנסות שוב.")

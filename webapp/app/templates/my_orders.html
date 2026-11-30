@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}ההזמנות שלי | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>ההזמנות שלי</h1>
+  {% if telegram_configured %}
+  <div class="telegram-card">
+    {% if telegram_account %}
+    <div><strong>Telegram מחובר</strong><p>עדכוני סטטוס יישלחו גם לבוט.</p></div>
+    <form method="post" action="{{ url_for('pages.disconnect_customer_telegram') }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="chip">ניתוק</button>
+    </form>
+    {% else %}
+    <div><strong>קבלת עדכונים ב־Telegram</strong><p>חיבור מאובטח ללא שינוי כתובת המייל שלך.</p></div>
+    <form method="post" action="{{ url_for('pages.connect_customer_telegram') }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="button">חיבור Telegram</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% for order in orders %}
+  <article class="customer-order">
+    <a class="line admin-row" href="{{ url_for('pages.my_order', order_id=order.id) }}">
+      <div><strong>הזמנה <bdi>#{{ order.id }}</bdi></strong><p><bdi>{{ order.created_at[:10] }}</bdi></p></div>
+      <div><strong>{{ status_label(order.fulfillment_method, order.status) }}</strong><p>{{ order.total|ils }}{% if order.status != 'cancelled' %} · למעקב{% endif %}</p></div>
+    </a>
+    {% if order.status == 'received' %}
+    <form method="post" action="{{ url_for('pages.cancel_my_order', order_id=order.id) }}" onsubmit="return confirm('לבטל את ההזמנה? פעולה זו אינה ניתנת לביטול.');">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <button class="chip danger">ביטול הזמנה</button>
+    </form>
+    {% endif %}
+  </article>
+  {% else %}<p>אין עדיין הזמנות בחשבון הזה.</p>{% endfor %}
+</section>
+{% endblock %}

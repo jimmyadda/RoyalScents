@@ -3,12 +3,12 @@
 {% block content %}
 <section class="panel admin-panel">
   <h1>ניהול הזמנות</h1>
-  <a class="back" href="{{ url_for('pages.admin_inventory') }}">ניהול מלאי בשמים</a> · <a class="back" href="{{ url_for('pages.admin_drivers') }}">ניהול נהגים</a>
+  <a class="back" href="{{ url_for('pages.admin_dashboard') }}">→ חזרה לפאנל הניהול</a>
   <form class="admin-filters stack" method="get">
     <label>חיפוש הזמנה<input type="search" name="q" value="{{ search }}" placeholder="מספר הזמנה, שם, טלפון או מייל"></label>
     <label>סטטוס<select name="status">
       <option value="">כל ההזמנות</option>
-      {% for key, label in steps.items() %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}{% if key in pickup_steps and pickup_steps[key] != label %} / {{ pickup_steps[key] }}{% endif %}</option>{% endfor %}
+      {% for key, label in statuses.items() %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}{% if key in pickup_steps and pickup_steps[key] != label %} / {{ pickup_steps[key] }}{% endif %}</option>{% endfor %}
     </select></label>
     <button class="button">חיפוש</button>
   </form>
@@ -16,7 +16,7 @@
     {% for order in orders %}
     <a class="line admin-row" href="{{ url_for('pages.admin_order', order_id=order.id) }}">
       <div><strong><bdi>#{{ order.id }}</bdi> · {{ order.name }}</strong><p><bdi>{{ order.email }}</bdi></p></div>
-      <div><strong>{{ (pickup_steps if order.fulfillment_method == "pickup" else steps)[order.status] }}</strong><p>{{ order.total|ils }} · <bdi>{{ order.created_at[:10] }}</bdi></p></div>
+      <div><strong>{{ status_label(order.fulfillment_method, order.status) }}</strong><p>{{ order.total|ils }} · <bdi>{{ order.created_at[:10] }}</bdi></p></div>
     </a>
     {% else %}<p>אין הזמנות שמתאימות לחיפוש.</p>{% endfor %}
   </div>

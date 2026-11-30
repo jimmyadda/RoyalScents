@@ -7,7 +7,7 @@
 <section class="panel admin-panel">
   <a class="back" href="{{ url_for('pages.admin_orders') }}">→ חזרה להזמנות</a>
   <h1>הזמנה <bdi>#{{ order.id }}</bdi></h1>
-  <p>{{ steps[order.status] }} · <bdi>{{ order.created_at }} UTC</bdi></p>
+  <p>{{ status_label }} · <bdi>{{ order.created_at }} UTC</bdi></p>
   <h2>פרטי קבלת ההזמנה</h2>
   <dl class="delivery-details">
     <dt>לקוח</dt><dd>{{ order.name }}</dd>
@@ -23,7 +23,7 @@
   {% if order.bundle_discount %}<div class="line"><span>הנחת זוגות בשמים</span><span>−{{ order.bundle_discount|ils }}</span></div>{% endif %}
   <div class="line"><span>{{ method_label }}</span><span>{{ order.delivery_fee|ils if order.delivery_fee else 'חינם' }}</span></div>
   <div class="total"><strong>סכום ההזמנה</strong><strong>{{ order.total|ils }}</strong></div>
-  <form class="stack" method="post">
+  {% if order.status != "cancelled" %}<form class="stack" method="post">
     <h2>עדכון סטטוס</h2>
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
     <label>שלב<select name="status">
@@ -39,11 +39,11 @@
     {% if geocoding_configured and order.fulfillment_method == "delivery" and (order.destination_lat is none or order.destination_lon is none) %}
     <button class="chip" formaction="{{ url_for('pages.admin_destination', order_id=order.id) }}" formnovalidate>איתור יעד לפי כתובת הלקוח</button>
     {% endif %}
-  </form>
+  </form>{% endif %}
   {% if order.fulfillment_method == "delivery" %}
   <section class="admin-notifications">
     <h2>נהג משלוח</h2>
-    {% if order.status == "delivered" %}
+    {% if order.status in ("delivered", "cancelled") %}
       <p>{{ order.driver_name or 'ללא שיוך' }}</p>
     {% else %}
     <form class="stack" method="post" action="{{ url_for('pages.admin_assign_driver', order_id=order.id) }}">

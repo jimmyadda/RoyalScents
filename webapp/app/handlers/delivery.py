@@ -10,6 +10,8 @@ STEPS = {
     "out_for_delivery": "יצאה לשילוח",
     "delivered": "נמסרה",
 }
+CANCELLED = "ההזמנה בוטלה"
+STATUSES = {**STEPS, "cancelled": CANCELLED}
 
 
 OPTIONS = {
@@ -23,6 +25,12 @@ def order_steps(method):
         return {"received": STEPS["received"], "packing": STEPS["packing"],
                 "out_for_delivery": "מוכנה לאיסוף", "delivered": "נאספה"}
     return STEPS
+
+
+def status_label(method, status):
+    if status == "cancelled":
+        return CANCELLED
+    return order_steps(method)[status]
 
 
 def parse_destination(latitude, longitude):
@@ -108,6 +116,20 @@ def customer_order(client_id, order_id):
         return db.execute("SELECT * FROM orders WHERE id=? AND client_id=?", (order_id, client_id)).fetchone()
 
 
+def cancel_customer_order(client_id, order_id):
+    with connection(write=True) as db:
+        order = db.execute("SELECT status FROM orders WHERE id=? AND client_id=?", (order_id, client_id)).fetchone()
+        if not order:
+            raise LookupError
+        if order["status"] != "received":
+            raise ValueError("אפשר לבטל הזמנה רק לפני שהחלה הכנתה.")
+        lines = db.execute("SELECT item_id,quantity FROM order_items WHERE order_id=?", (order_id,)).fetchall()
+        for line in lines:
+            db.execute("UPDATE inventory SET quantity=quantity+? WHERE item_id=?", (line["quantity"], line["item_id"]))
+        db.execute("""UPDATE orders SET status='cancelled',driver_id=NULL,driver_token=NULL,
+            courier_lat=NULL,courier_lon=NULL,courier_at=NULL WHERE id=?""", (order_id,))
+
+
 def drivers():
     with connection() as db:
         return db.execute("SELECT id,name,phone FROM drivers WHERE active=1 ORDER BY name,id").fetchall()
@@ -129,7 +151,7 @@ def remove_driver(driver_id):
 def assign_driver(order_id, driver_id):
     with connection(write=True) as db:
         order = db.execute("SELECT driver_id,status,fulfillment_method FROM orders WHERE id=?", (order_id,)).fetchone()
-        if not order or order["fulfillment_method"] != "delivery" or order["status"] == "delivered":
+        if not order or order["fulfillment_method"] != "delivery" or order["status"] in ("delivered", "cancelled"):
             raise ValueError("אפשר לשייך נהג רק למשלוח פתוח.")
         if driver_id is not None and not db.execute("SELECT 1 FROM drivers WHERE id=? AND active=1", (driver_id,)).fetchone():
             raise ValueError("הנהג אינו פעיל.")
@@ -142,7 +164,7 @@ def assign_driver(order_id, driver_id):
 def driver_order(token):
     with connection() as db:
         return db.execute("""SELECT o.id,o.status FROM orders o JOIN drivers d ON d.id=o.driver_id
-            WHERE o.driver_token=? AND d.active=1 AND o.status<>'delivered'""", (token,)).fetchone()
+            WHERE o.driver_token=? AND d.active=1 AND o.status NOT IN ('delivered','cancelled')""", (token,)).fetchone()
 
 
 def driver_position(token, latitude, longitude):
