@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}ההזמנות שלי | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>ההזמנות שלי</h1>
+  {% if can_manage_orders %}<a class="back" href="{{ url_for('pages.admin_orders') }}">כניסה לניהול הזמנות</a>{% endif %}
+  {% for order in orders %}
+  <a class="line admin-row" href="{{ url_for('pages.my_order', order_id=order.id) }}">
+    <div><strong>הזמנה <bdi>#{{ order.id }}</bdi></strong><p><bdi>{{ order.created_at[:10] }}</bdi></p></div>
+    <div><strong>{{ order_steps(order.fulfillment_method)[order.status] }}</strong><p>{{ order.total|ils }} · למעקב</p></div>
+  </a>
+  {% else %}<p>אין עדיין הזמנות בחשבון הזה.</p>{% endfor %}
+</section>
+{% endblock %}

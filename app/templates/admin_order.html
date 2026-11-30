@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}הזמנה {{ order.id }} | אורי בשמים{% endblock %}
+{% block head %}
+{% if order.fulfillment_method == "delivery" %}{% include "leaflet.html" %}{% endif %}
+{% endblock %}
+{% block content %}
+<section class="panel admin-panel">
+  <a class="back" href="{{ url_for('pages.admin_orders') }}">→ חזרה להזמנות</a>
+  <h1>הזמנה <bdi>#{{ order.id }}</bdi></h1>
+  <p>{{ steps[order.status] }} · <bdi>{{ order.created_at }} UTC</bdi></p>
+  <h2>פרטי קבלת ההזמנה</h2>
+  <dl class="delivery-details">
+    <dt>לקוח</dt><dd>{{ order.name }}</dd>
+    <dt>אפשרות קבלה</dt><dd>{{ method_label }}</dd>
+    {% if order.fulfillment_method == "delivery" %}<dt>כתובת</dt><dd>{{ order.address }}</dd>{% endif %}
+    <dt>טלפון</dt><dd><bdi>{{ order.phone }}</bdi></dd>
+    <dt>מייל</dt><dd><bdi>{{ order.email }}</bdi></dd>
+  </dl>
+  <h2>פריטים</h2>
+  {% for line in lines %}
+  <div class="line"><span>{{ line.quantity }} × <bdi>{{ line.name }}</bdi></span><strong>{{ (line.unit_price * line.quantity)|ils }}</strong></div>
+  {% endfor %}
+  {% if order.bundle_discount %}<div class="line"><span>הנחת זוגות בשמים</span><span>−{{ order.bundle_discount|ils }}</span></div>{% endif %}
+  <div class="line"><span>{{ method_label }}</span><span>{{ order.delivery_fee|ils if order.delivery_fee else 'חינם' }}</span></div>
+  <div class="total"><strong>סכום ההזמנה</strong><strong>{{ order.total|ils }}</strong></div>
+  <form class="stack" method="post">
+    <h2>עדכון סטטוס</h2>
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>שלב<select name="status">
+      {% for key, label in steps.items() %}
+      <option value="{{ key }}"{% if key == order.status %} selected{% elif key != following %} disabled{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select></label>
+    <p class="muted">אפשר לעדכן לשלב הבא לאחר שמירת השלב הנוכחי.</p>
+    {% if order.fulfillment_method == "delivery" %}
+    {% include "destination_picker.html" %}
+    {% endif %}
+    <button class="button">שמירת העדכון</button>
+    {% if geocoding_configured and order.fulfillment_method == "delivery" and (order.destination_lat is none or order.destination_lon is none) %}
+    <button class="chip" formaction="{{ url_for('pages.admin_destination', order_id=order.id) }}" formnovalidate>איתור יעד לפי כתובת הלקוח</button>
+    {% endif %}
+  </form>
+  {% if order.fulfillment_method == "delivery" %}
+  <section class="admin-notifications">
+    <h2>נהג משלוח</h2>
+    {% if order.status == "delivered" %}
+      <p>{{ order.driver_name or 'ללא שיוך' }}</p>
+    {% else %}
+    <form class="stack" method="post" action="{{ url_for('pages.admin_assign_driver', order_id=order.id) }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>שיוך נהג<select name="driver_id">
+        <option value="">ללא נהג</option>
+        {% for driver in drivers %}<option value="{{ driver.id }}" {% if order.driver_id == driver.id %}selected{% endif %}>{{ driver.name }} · {{ driver.phone }}</option>{% endfor %}
+      </select></label>
+      <button class="button">שמירת שיוך</button>
+    </form>
+    {% if order.driver_token %}
+    <div class="stack"><label>קישור אישי לשליחה לנהג
+      <input readonly dir="ltr" value="{{ public_url }}{{ url_for('pages.driver_share', token=order.driver_token) }}">
+    </label></div>
+    {% endif %}
+    <a class="back" href="{{ url_for('pages.admin_drivers') }}">ניהול נהגים</a>
+    {% endif %}
+  </section>
+  {% endif %}
+  <div class="admin-notifications">
+    <h2>התראות</h2>
+    {% for label, value in [('מייל ללקוח', order.sent_at), ('מייל למנהל', order.admin_email_sent_at), ('Telegram למנהל', order.telegram_sent_at)] %}
+    <p>{{ label }} · {{ 'לא הופעל בעת ההזמנה' if value == 'disabled' else ('נשלח' if value else 'ממתין לשליחה') }}</p>
+    {% endfor %}
+    {% if not order.sent_at or order.admin_email_sent_at is none or order.telegram_sent_at is none %}
+    <form method="post" action="{{ url_for('pages.admin_retry', order_id=order.id) }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="chip">שליחה חוזרת של התראות ממתינות</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

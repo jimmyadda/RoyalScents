@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}ניהול הזמנות | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel admin-panel">
+  <h1>ניהול הזמנות</h1>
+  <a class="back" href="{{ url_for('pages.admin_inventory') }}">ניהול מלאי בשמים</a> · <a class="back" href="{{ url_for('pages.admin_drivers') }}">ניהול נהגים</a>
+  <form class="admin-filters stack" method="get">
+    <label>חיפוש הזמנה<input type="search" name="q" value="{{ search }}" placeholder="מספר הזמנה, שם, טלפון או מייל"></label>
+    <label>סטטוס<select name="status">
+      <option value="">כל ההזמנות</option>
+      {% for key, label in steps.items() %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}{% if key in pickup_steps and pickup_steps[key] != label %} / {{ pickup_steps[key] }}{% endif %}</option>{% endfor %}
+    </select></label>
+    <button class="button">חיפוש</button>
+  </form>
+  <div class="admin-list">
+    {% for order in orders %}
+    <a class="line admin-row" href="{{ url_for('pages.admin_order', order_id=order.id) }}">
+      <div><strong><bdi>#{{ order.id }}</bdi> · {{ order.name }}</strong><p><bdi>{{ order.email }}</bdi></p></div>
+      <div><strong>{{ (pickup_steps if order.fulfillment_method == "pickup" else steps)[order.status] }}</strong><p>{{ order.total|ils }} · <bdi>{{ order.created_at[:10] }}</bdi></p></div>
+    </a>
+    {% else %}<p>אין הזמנות שמתאימות לחיפוש.</p>{% endfor %}
+  </div>
+  {% if pages_count > 1 %}
+  <nav class="pagination" aria-label="דפי הזמנות">
+    {% if page > 1 %}<a class="chip" href="{{ url_for('pages.admin_orders', status=status, q=search, page=page-1) }}">הקודם</a>{% endif %}
+    <span>{{ page }} מתוך {{ pages_count }}</span>
+    {% if page < pages_count %}<a class="chip" href="{{ url_for('pages.admin_orders', status=status, q=search, page=page+1) }}">הבא</a>{% endif %}
+  </nav>
+  {% endif %}
+  <form class="signout" method="post" action="{{ url_for('pages.logout') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="chip">יציאה מהחשבון</button>
+  </form>
+</section>
+{% endblock %}

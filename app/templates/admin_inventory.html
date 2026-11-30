@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}ניהול מלאי | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel admin-panel">
+  <a class="back" href="{{ url_for('pages.admin_orders') }}">חזרה לניהול הזמנות</a>
+  <h1>ניהול מלאי בשמים</h1>
+  {% if products %}
+  <form class="stack" method="post" data-inventory>
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>בושם
+      <select name="item" required>
+        <option value="">בחירת בושם</option>
+        {% for product in products %}
+        <option value="{{ product.id }}" data-size-pending="{{ product.size_pending }}" {% if selected == product.id %}selected{% endif %}>{{ product.name }} · {{ product.sku }} · {% if product.stock %}{{ product.stock }} יחידות במלאי{% else %}אין במלאי{% endif %}{% if not product.active %} · לא מוצג בחנות{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>כמות להוספה<input type="number" name="quantity" min="1" max="100000" step="1" inputmode="numeric" required></label>
+    <label data-inventory-size>נפח בקבוק במ״ל <small>נדרש לבושם שעדיין אין לו נפח.</small>
+      <input type="number" name="size_ml" min="1" max="10000" step="1" inputmode="numeric">
+    </label>
+    <button class="button">הוספה למלאי</button>
+  </form>
+  {% else %}<p>אין בשמים בקטלוג.</p>{% endif %}
+</section>
+{% endblock %}

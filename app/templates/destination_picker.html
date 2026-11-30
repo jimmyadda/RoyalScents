@@ -1,0 +1,21 @@
+<fieldset class="destination-picker" data-destination-picker {% if checkout_pin %}data-checkout-picker hidden{% endif %}>
+  <legend>נקודת מסירה</legend>
+  <p class="muted">{% if checkout_pin %}אפשר לסמן את הכניסה על המפה כדי לעזור לנהג להגיע לכתובת.{% else %}אפשר לסמן או לתקן את היעד על המפה, או לעדכן את הקואורדינטות ידנית.{% endif %}</p>
+  <div class="destination-tools" data-map-controls hidden>
+    <button class="chip" type="button" data-open-destination aria-expanded="false">פתיחת מפה</button>
+    {% if checkout_pin %}<button class="chip" type="button" data-use-location>השתמש במיקום שלי</button>{% endif %}
+    <button class="chip" type="button" data-mark-center hidden>סימון מרכז המפה</button>
+    {% if checkout_pin %}<button class="chip" type="button" data-clear-destination hidden>הסרת סימון</button>{% endif %}
+  </div>
+  <div class="destination-map" data-destination-map role="region" aria-label="מפה לסימון נקודת המסירה" hidden></div>
+  <p class="muted" data-destination-message aria-live="polite"></p>
+  {% if checkout_pin %}
+  <input type="hidden" name="latitude">
+  <input type="hidden" name="longitude">
+  {% else %}
+  <div class="coordinates">
+    <label>קו רוחב<input type="number" step="any" min="-90" max="90" dir="ltr" name="latitude" value="{{ order.destination_lat if order.destination_lat is not none else '' }}"></label>
+    <label>קו אורך<input type="number" step="any" min="-180" max="180" dir="ltr" name="longitude" value="{{ order.destination_lon if order.destination_lon is not none else '' }}"></label>
+  </div>
+  {% endif %}
+</fieldset>

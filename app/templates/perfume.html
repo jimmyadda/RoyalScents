@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel perfume-page">
+  <a class="back" href="{{ url_for('pages.home') }}#collection">חזרה לקולקציה</a>
+  <article class="perfume-detail" data-perfume-detail>
+    {% if product.image %}
+    <div class="perfume-photo"><img src="{{ product.image }}" alt="{{ product.name }}"></div>
+    {% endif %}
+    <div class="perfume-copy">
+      <p class="eyebrow">{{ product.category }}{% if gender_label %} · {{ gender_label }}{% endif %}{% if not product.size_pending %} · {{ product.size_ml }} מ״ל{% endif %}</p>
+      <h1 id="perfume-title"><bdi>{{ product.name }}</bdi></h1>
+      {% if product.inspired_brand or product.inspired_name %}
+      <p class="inspiration">{% if product.inspired_name or not product.fragrance_source_id %}בהשראת {% endif %}
+        <bdi>{{ product.inspired_name or product.inspired_brand }}</bdi>
+        {% if product.inspired_name and product.inspired_brand %} · <bdi>{{ product.inspired_brand }}</bdi>{% endif %}
+        {% if year %} · <bdi>{{ year }}</bdi>{% endif %}
+      </p>
+      {% endif %}
+      {% if description %}
+      <p class="perfume-description">{% for line in description %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+      {% elif product.notes %}
+      <p class="perfume-description" dir="auto">{{ product.notes|truncate(180, true) }}</p>
+      {% endif %}
+      <div class="price">{% if product.unit_price < product.price %}<del>{{ product.price|ils }}</del>{% endif %} {{ product.unit_price|ils }}</div>
+      {% if product.fragrance_source_id and product.unit_price == fragrance_price %}
+      <p class="inspiration">שני בשמים ב־{{ pair_price|ils }}</p>
+      {% endif %}
+      <p class="perfume-stock{% if not product.stock %} perfume-stock-empty{% endif %}">
+        {% if not product.stock %}אין במלאי
+        {% elif product.stock == 1 %}נשארה יחידה אחת במלאי
+        {% else %}נשארו {{ product.stock }} יחידות במלאי{% endif %}
+      </p>
+      {% if product.size_pending and product.stock %}
+      <p class="muted">נפח הבקבוק טרם הוגדר</p>
+      {% endif %}
+      {% if not product.stock or product.size_pending %}
+      <button class="button full" type="button" disabled>הוספה לסל</button>
+      {% else %}
+      <form method="post" action="{{ url_for('pages.change') }}" data-add>
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <input type="hidden" name="item" value="{{ product.id }}">
+        <input type="hidden" name="delta" value="1">
+        <input type="hidden" name="detail" value="1">
+        <button class="button full">הוספה לסל</button>
+      </form>
+      {% endif %}
+    </div>
+  </article>
+</section>
+{% endblock %}

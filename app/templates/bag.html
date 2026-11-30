@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}סל הקניות | אורי בשמים{% endblock %}
+{% block head %}
+{% if lines and session.client %}{% include "leaflet.html" %}{% endif %}
+{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>סל הקניות</h1>
+  {% for line in lines %}
+    <article class="line">
+      <div><strong><bdi>{{ line.name }}</bdi></strong><p>{{ line.size_ml }} מ״ל · {{ line.unit_price|ils }} ליחידה</p></div>
+      <div class="quantity">
+        {% for delta in [-1, 1] %}
+        {% if delta == 1 %}<span>{{ line.quantity }}</span>{% endif %}
+        <form method="post" action="{{ url_for('pages.change') }}">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <input type="hidden" name="item" value="{{ line.id }}">
+          <input type="hidden" name="bag" value="1">
+          <input type="hidden" name="delta" value="{{ delta }}">
+          <button class="add" aria-label="{{ 'הוספת' if delta == 1 else 'הסרת' }} יחידה של {{ line.name }}">{{ '+' if delta == 1 else '−' }}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </article>
+  {% else %}
+  <p>סל הקניות ריק.</p><a class="button" href="{{ url_for('pages.home') }}#collection">לקולקציה</a>
+  {% endfor %}
+  {% if lines %}
+  {% if discount %}
+  <div class="line"><span>סכום ביניים</span><span>{{ subtotal|ils }}</span></div>
+  <div class="line"><span>מבצע שני בשמים ב־{{ pair_price|ils }}</span><span>−{{ discount|ils }}</span></div>
+  {% endif %}
+  <div class="total"><strong>סך הפריטים</strong><strong>{{ total|ils }}</strong></div>
+  {% if session.client %}
+  <form class="stack" method="post" action="{{ url_for('pages.order') }}" data-checkout>
+    <h2>קבלת ההזמנה</h2>
+    <label>איך תרצו לקבל את ההזמנה?
+      <select name="fulfillment_method" required>
+        <option value="" selected disabled>בחירת אפשרות</option>
+        {% for key, (label, fee) in fulfillment_options.items() %}
+        <option value="{{ key }}" data-total="{{ (total + fee)|ils }}">{{ label }} · {{ fee|ils if fee else 'חינם' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>שם מלא<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label>
+    <label data-delivery-address>כתובת למשלוח<textarea name="address" autocomplete="street-address" maxlength="300"></textarea></label>
+    {% set checkout_pin = true %}
+    {% include "destination_picker.html" %}
+    <label>טלפון<input type="tel" dir="ltr" name="phone" autocomplete="tel" minlength="7" maxlength="30" required></label>
+    <div class="line" data-checkout-total hidden><strong>סך הכול לתשלום</strong><strong data-checkout-amount aria-live="polite"></strong></div>
+    <p>אין חיוב בעת שליחת ההזמנה.</p>
+    <button class="button">שליחת הזמנה</button>
+  </form>
+  {% else %}
+  {% if google %}
+  <div class="stack">
+    <a class="button full" href="{{ url_for('pages.google') }}">כניסה עם חשבון Google</a>
+    <a class="button secondary full" href="{{ url_for('pages.login') }}">כניסה עם מייל וסיסמה</a>
+  </div>
+  {% else %}
+  <a class="button full" href="{{ url_for('pages.login') }}">כניסה להשלמת ההזמנה</a>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+  {% if session.client %}
+  <form class="signout" method="post" action="{{ url_for('pages.logout') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="chip">יציאה מהחשבון</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Ori Parfums</p>
+    <h1>הניחוח שלך<br><em>מחכה לך.</em></h1>
+    <p>גלו בשמים לפי התווים והניחוחות שאתם אוהבים.</p>
+    <a class="button cream" href="#collection">לכל הבשמים <span aria-hidden="true">←</span></a>
+  </div>
+</section>
+<section id="collection" class="collection">
+  <div class="section-head"><h2>קולקציית הבשמים</h2><span data-results>{{ products|length }} בשמים</span></div>
+  {% if products %}
+  <div class="filters" aria-label="משפחות ניחוח">
+    <button class="chip" type="button" aria-pressed="true" data-category="">כל הניחוחות</button>
+    {% for category in categories %}<button class="chip" type="button" aria-pressed="false" data-category="{{ category }}">{{ category }}</button>{% endfor %}
+  </div>
+  <div class="catalog-filters">
+    <label>למי הבושם?<select data-filter-gender>
+      <option value="">הכול</option>
+      {% for key, label in genders.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>מותג / מותג השראה<select data-filter-brand>
+      <option value="">כל המותגים</option>
+      {% for brand in brands %}<option value="{{ brand }}">{{ brand }}</option>{% endfor %}
+    </select></label>
+  </div>
+  <label class="search"><span aria-hidden="true">⌕</span><input type="search" placeholder="חיפוש לפי שם הבושם או הבושם שבהשראתו" aria-label="חיפוש לפי שם הבושם או הבושם שבהשראתו" data-search></label>
+  {% endif %}
+  <div class="grid">
+    {% for product in products %}
+    <article class="product" data-product data-family="{{ product.category }}" data-text="{{ product.name }} {{ product.notes }} {{ product.inspired_name }} {{ product.inspired_brand }}"
+             data-gender="{{ product.gender }}" data-brand="{{ product.inspired_brand }}">
+      <div class="product-image tone-{{ loop.index0 % 4 }}">
+        {% if product.image %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">
+        {% else %}<div class="bottle" aria-hidden="true"><span>ORI</span></div>{% endif %}
+      </div>
+      <div class="product-info">
+        <p class="eyebrow">{{ product.category }}{% if not product.size_pending %} · {{ product.size_ml }} מ״ל{% endif %}</p>
+        <h3><a class="product-link" data-product-link href="{{ url_for('pages.perfume', item_id=product.id) }}"><bdi>{{ product.name }}</bdi></a></h3>
+        {% if product.fragrance_source_id and not product.inspired_name %}
+        <p class="inspiration"><bdi>{{ product.inspired_brand }}</bdi></p>
+        {% elif product.inspired_name or product.inspired_brand %}
+        <p class="inspiration">בהשראת <bdi>{{ product.inspired_name or product.inspired_brand }}</bdi>{% if product.inspired_name and product.inspired_brand %} · <bdi>{{ product.inspired_brand }}</bdi>{% endif %}</p>
+        {% endif %}
+        <p class="notes">{{ product.notes }}</p>
+        {% if product.fragrance_source_id and product.unit_price == fragrance_price %}
+        <p class="inspiration">שני בשמים ב־{{ pair_price|ils }}</p>
+        {% endif %}
+        <div class="product-action">
+          <div class="price">{% if product.unit_price < product.price %}<del>{{ product.price|ils }}</del>{% endif %} {{ product.unit_price|ils }}</div>
+          {% if not product.stock %}<small class="muted">אין במלאי</small>
+          {% elif product.size_pending %}<small class="muted">נפח הבקבוק טרם הוגדר</small>
+          {% else %}
+          <form action="{{ url_for('pages.change') }}" method="post" data-add>
+            <input type="hidden" name="csrf" value="{{ session.csrf }}">
+            <input type="hidden" name="item" value="{{ product.id }}">
+            <input type="hidden" name="delta" value="1">
+            <button class="add" aria-label="הוספת {{ product.name }} לסל">+</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% else %}<p>הבשמים יופיעו כאן לאחר הוספת הקטלוג.</p>{% endfor %}
+  </div>
+  <p hidden data-empty>לא נמצאו בשמים שמתאימים לחיפוש.</p>
+</section>
+<dialog class="perfume-dialog" data-perfume-dialog aria-labelledby="perfume-title">
+  <form method="dialog"><button class="chip dialog-close" aria-label="סגירת פרטי הבושם">✕</button></form>
+  <div data-perfume-content></div>
+  <p class="detail-feedback" data-detail-feedback role="status"></p>
+</dialog>
+{% endblock %}

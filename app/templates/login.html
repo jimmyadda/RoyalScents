@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}כניסה לחשבון | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel">
+  {% if not session.admin_next %}<a class="back" href="{{ url_for('pages.bag') }}">→ חזרה לסל הקניות</a>{% endif %}
+  <h1>{{ 'בדקו את המייל' if challenge else 'כניסה לחשבון' }}</h1>
+  {% if challenge %}
+  <form class="stack" method="post" action="{{ url_for('pages.verify') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>קוד אימות<input name="code" autocomplete="one-time-code" dir="ltr" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+    <button class="button">אימות והמשך</button>
+  </form>
+  <details><summary>שליחת קוד נוסף</summary>
+  {% endif %}
+  {% if google %}
+  <a class="button secondary full" href="{{ url_for('pages.google') }}">כניסה עם חשבון Google</a>
+  {% else %}
+  <button class="button secondary full" type="button" disabled>כניסה עם חשבון Google</button>
+  <p class="muted">כניסה עם Google תהיה זמינה לאחר החיבור לשירות.</p>
+  {% endif %}
+  <form class="stack" method="post" action="{{ url_for('pages.request_code') }}">
+    <p>הזינו מייל וסיסמה. אם זו הכניסה הראשונה, בחרו סיסמה והשלימו את האימות במייל.</p>
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>כתובת מייל<input type="email" dir="ltr" name="email" autocomplete="email" maxlength="254" required></label>
+    <label>סיסמה<input type="password" dir="ltr" name="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+    <button class="button">שליחת קוד אימות למייל</button>
+  </form>
+  {% if challenge %}</details>{% endif %}
+</section>
+{% endblock %}

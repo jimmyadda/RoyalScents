@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}ניהול נהגים | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel">
+  <a class="back" href="{{ url_for('pages.admin_orders') }}">חזרה לניהול הזמנות</a>
+  <h1>ניהול נהגים</h1>
+  <form class="stack" method="post">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>שם הנהג<input name="name" minlength="2" maxlength="100" required></label>
+    <label>מספר טלפון<input name="phone" type="tel" dir="ltr" maxlength="30" required></label>
+    <button class="button">הוספת נהג</button>
+  </form>
+  <div class="admin-list">
+    {% for driver in drivers %}
+    <div class="line">
+      <div><strong>{{ driver.name }}</strong><p><bdi>{{ driver.phone }}</bdi></p></div>
+      <form method="post" action="{{ url_for('pages.admin_remove_driver', driver_id=driver.id) }}">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button class="chip" type="submit" aria-label="הסרת {{ driver.name }}">הסרה</button>
+      </form>
+    </div>
+    {% else %}<p>אין נהגים פעילים.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}שיתוף מיקום משלוח | אורי בשמים{% endblock %}
+{% block content %}
+<section class="panel stack" data-driver-share="{{ url_for('pages.driver_position', token=token) }}" data-csrf="{{ session.csrf }}">
+  <h1>שיתוף מיקום משלוח</h1>
+  <p>הזמנה <bdi>#{{ order.id }}</bdi></p>
+  <p>יש לאשר גישה למיקום ולהשאיר את העמוד פתוח בזמן המשלוח. הלקוח יראה את המיקום כשההזמנה בדרך.</p>
+  <button class="button" type="button" data-driver-start>התחלת שיתוף מיקום</button>
+  <button class="chip" type="button" data-driver-stop disabled>הפסקת שיתוף</button>
+  <p data-driver-feedback role="status"></p>
+</section>
+{% endblock %}
