@@ -57,7 +57,7 @@ python -m flask --app app.server promotion ORI-101 15 48
 ## Connect live services
 
 - Set `ORI_DEMO=0`, a permanent random `SECRET_KEY` of at least 32 characters and the HTTPS `PUBLIC_URL`. Use a production WSGI host and persistent storage for `DATABASE`. Run `init-db` once for the live database. Protect the database file and back it up using SQLite-aware backups.
-- Set the SMTP variables in `.env`. Port 587 uses STARTTLS. Set `SMTP_SSL=1` for implicit TLS, commonly on port 465. The SMTP sender must be accepted by your mail provider. Orders survive mail errors. Schedule `python -m flask --app app.server send-pending` to retry pending confirmations. A retry can duplicate an email if SMTP accepted it before the app could record success.
+- Set `RESEND_API_KEY` and `RESEND_FROM` in `.env`. `RESEND_FROM` must use a sender or domain verified in Resend. Orders survive mail errors. Schedule `python -m flask --app app.server send-pending` to retry pending confirmations. A retry can duplicate an email if Resend accepted it before the app could record success.
 - For Google, create a web OAuth client and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register the exact callback `PUBLIC_URL/login/google/callback`, for example `https://shop.example.com/login/google/callback`. See [Google’s OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server). Google sign-in requires a follow-up email code. Using the same Google mailbox for that code adds a verification step but does not provide a separate factor if the mailbox session is already accessible. The password option uses a password plus an emailed code. Telegram in this starter is used for administrator order alerts. Password recovery is outside this starter.
 - Use `/admin/orders` or the CLI to view and fulfill orders. The customer receives a private tracking link. Anyone with the link can see status and, during delivery, the courier and destination coordinates. Treat the link as confidential.
 - Configure a private OSRM-compatible routing base URL using `ROUTING_URL` to draw the driving route. Map tiles use OpenStreetMap; review its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and configure a suitable provider as traffic grows. Set `GEOCODING_URL` to the full HTTPS `/search` endpoint of a private Nominatim-compatible service to resolve Israeli delivery addresses at checkout. Use a service authorized to receive customer addresses. The public OpenStreetMap Nominatim endpoint is excluded. For an existing order without coordinates, use the address lookup button in admin. If the address is ambiguous or the service is unavailable, the order still goes through and the administrator can enter the destination manually.
@@ -82,7 +82,7 @@ Content-Type: application/json
 {"order_id":1,"latitude":32.6912,"longitude":34.9387}
 ```
 
-The endpoint returns `204` when accepted. Send updates while the order is out for delivery. The tracking page polls every 15 seconds, hides positions after five minutes without updates and stops showing the map when delivered. Without destination coordinates or a routing service, the page can still show a courier marker. Live Google, SMTP, courier and routing behavior depends on the service configuration.
+The endpoint returns `204` when accepted. Send updates while the order is out for delivery. The tracking page polls every 15 seconds, hides positions after five minutes without updates and stops showing the map when delivered. Without destination coordinates or a routing service, the page can still show a courier marker. Live Google, Resend, courier and routing behavior depends on the service configuration.
 
 ## Project layout
 
@@ -94,7 +94,7 @@ The endpoint returns `204` when accepted. Send updates while the order is out fo
 | `app/handlers/shop.py` | Catalog, cart and transactional stock/order writes |
 | `app/handlers/auth.py` | Login challenges, password verification and rate limits |
 | `app/handlers/delivery.py` | Order status and courier position storage |
-| `app/mail.py` and `app/handlers/outbox.py` | SMTP and confirmation retries |
+| `app/mail.py` and `app/handlers/outbox.py` | Resend email delivery and confirmation retries |
 | `app/commands.py` | Database setup, Excel import and operator commands |
 | `app/templates/` | Server-rendered storefront and checkout |
 | `app/static/` | Main CSS, JavaScript, artwork and web app manifest |

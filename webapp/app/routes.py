@@ -1,5 +1,4 @@
 import json
-import smtplib
 import re
 import secrets
 import time
@@ -113,7 +112,7 @@ def start_code(email, subject=None, password=None):
         send(email, "קוד האימות שלך | אורי בשמים", f"קוד האימות: {code}. הקוד תקף ל־10 דקות.")
     except ValueError as error:
         flash(str(error))
-    except (OSError, smtplib.SMTPException):
+    except (OSError, requests.RequestException):
         current_app.logger.exception("Verification email unavailable")
         flash("שליחת המייל אינה זמינה כרגע.")
     else:

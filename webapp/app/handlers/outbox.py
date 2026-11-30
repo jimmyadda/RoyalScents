@@ -1,5 +1,3 @@
-import smtplib
-
 import requests
 from flask import current_app
 
@@ -47,7 +45,7 @@ def send_pending(order_id=None):
                         continue
                     sender(*arguments)
                     db.execute(f"UPDATE email_outbox SET {column}=CURRENT_TIMESTAMP WHERE order_id=?", (number,))
-            except (OSError, smtplib.SMTPException, requests.RequestException, ValueError):
+            except (OSError, requests.RequestException, ValueError):
                 failures += 1
                 # Avoid logging provider URLs, bot credentials or customer addresses.
                 current_app.logger.warning("Order notification pending: order=%s channel=%s", number, column)

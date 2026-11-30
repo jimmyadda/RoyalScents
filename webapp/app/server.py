@@ -18,9 +18,8 @@ def create_app(config=None):
         DEMO=demo, SECRET_KEY=os.getenv("SECRET_KEY") or (secrets.token_hex(32) if demo else None),
         DATABASE=os.getenv("DATABASE") or str(Path(app.instance_path) / "ori.sqlite3"),
         PUBLIC_URL=os.getenv("PUBLIC_URL", "http://127.0.0.1:5000").rstrip("/"),
-        SMTP_HOST=os.getenv("SMTP_HOST"), SMTP_PORT=int(os.getenv("SMTP_PORT", "587")),
-        SMTP_FROM=os.getenv("SMTP_FROM"), SMTP_USER=os.getenv("SMTP_USER"),
-        SMTP_PASSWORD=os.getenv("SMTP_PASSWORD"), SMTP_SSL=os.getenv("SMTP_SSL") == "1",
+        RESEND_API_KEY=os.getenv("RESEND_API_KEY", "").strip(),
+        RESEND_FROM=os.getenv("RESEND_FROM", "").strip(),
         ADMIN_EMAILS=frozenset(email.strip().lower() for email in os.getenv("ADMIN_EMAILS", "").split(",") if email.strip()),
         ORDER_ALERT_EMAIL=os.getenv("ORDER_ALERT_EMAIL", "").strip(),
         TELEGRAM_BOT_USERNAME=os.getenv("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@"),
@@ -38,9 +37,9 @@ def create_app(config=None):
         app.config.update(config)
     if not app.config["DEMO"] and (
         not app.secret_key or len(app.secret_key) < 32 or urlparse(app.config["PUBLIC_URL"]).scheme != "https"
-        or not app.config["SMTP_HOST"] or not app.config["SMTP_FROM"]
+        or not app.config["RESEND_API_KEY"] or not app.config["RESEND_FROM"]
     ):
-        raise RuntimeError("Set SECRET_KEY (32+ characters), HTTPS PUBLIC_URL, SMTP_HOST and SMTP_FROM, or enable local demo.")
+        raise RuntimeError("Set SECRET_KEY (32+ characters), HTTPS PUBLIC_URL, RESEND_API_KEY and RESEND_FROM, or enable local demo.")
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     oauth = OAuth(app)
     if app.config["GOOGLE_CLIENT_ID"] and app.config["GOOGLE_CLIENT_SECRET"]:
