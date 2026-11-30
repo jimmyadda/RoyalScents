@@ -74,7 +74,7 @@ def change():
     delta = request.form.get("delta", type=int)
     if not item or delta not in (-1, 1):
         abort(400)
-    ajax = request.headers.get("X-Requested-With") == "Ori"
+    ajax = request.headers.get("X-Requested-With") == "RoyalScents"
     try:
         count = shop.change_cart(cart_id(), session.get("client"), item, delta)
     except ValueError as error:
@@ -109,7 +109,7 @@ def start_code(email, subject=None, password=None):
             flash("אם הפרטים תואמים, קוד אימות יישלח למייל.")
             return redirect(url_for("pages.login"), 303)
         challenge, code = issued
-        send(email, "קוד האימות שלך | אורי בשמים", f"קוד האימות: {code}. הקוד תקף ל־10 דקות.")
+        send(email, "קוד האימות שלך | Royal Scents", f"קוד האימות: {code}. הקוד תקף ל־10 דקות.")
     except ValueError as error:
         flash(str(error))
     except (OSError, requests.RequestException):

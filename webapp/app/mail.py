@@ -4,6 +4,8 @@ from flask import current_app
 
 def send(recipient, subject, content):
     cfg = current_app.config
+    signature = "\n\n—\nRoyal Scents\nבשמים בהשראה, בניחוח יוקרתי\nhttps://royalscents.net"
+    content = content.rstrip() + signature
     if cfg["DEMO"]:
         current_app.logger.warning("Demo mail to %s | %s | %s", recipient, subject, content)
         return

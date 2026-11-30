@@ -41,7 +41,7 @@ document.addEventListener("submit", async (event) => {
   try {
     const response = await fetch(form.action, {
       method: "POST",
-      headers: { "X-Requested-With": "Ori" },
+      headers: { "X-Requested-With": "RoyalScents" },
       body: new FormData(form),
     });
     const result = await response.json();

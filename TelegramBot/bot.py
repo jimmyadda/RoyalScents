@@ -36,7 +36,7 @@ def process_update(update):
         return
     account = webapp_api.account(user_id)
     if not account:
-        telegram_api.send_message(chat_id, "יש לחבר את Telegram דרך קישור מאובטח באתר Ori Perfume.")
+        telegram_api.send_message(chat_id, "יש לחבר את Telegram דרך קישור מאובטח באתר Royal Scents.")
     elif account["role"] == "client" and text in ("/start", "/orders"):
         send_customer_orders(user_id, chat_id)
     elif account["role"] == "driver" and text in ("/start", "/deliveries"):

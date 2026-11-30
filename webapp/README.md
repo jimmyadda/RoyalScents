@@ -1,10 +1,10 @@
-# Ori Perfumes
+# Royal Scents
 
 A mobile-first Flask storefront with a fragrance catalog, bag, verified checkout and order tracking. It uses SQLite and has no payment integration. All custom styling is in `app/static/main.css`.
 
 ## Open in VS Code
 
-Unzip the archive and open the **OriPerfumes** folder. Use Python 3.11+ with SQLite 3.38+.
+Unzip the archive and open the **RoyalScents** folder. Use Python 3.11+ with SQLite 3.38+.
 
 ### Windows PowerShell
 

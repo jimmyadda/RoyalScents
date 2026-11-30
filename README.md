@@ -1,4 +1,4 @@
-# OriPerfume
+# Royal Scents
 
 The repository contains two independently deployable services:
 

@@ -26,14 +26,14 @@ def send_pending(order_id=None):
     for order in orders:
         number = order["id"]
         base = config["PUBLIC_URL"]
-        title = f"הזמנה חדשה #{number} | אורי בשמים"
+        title = f"הזמנה חדשה #{number} | Royal Scents"
         alert = f"{title}\nלפרטי ההזמנה: {base}/admin/orders/{number}"
         method = OPTIONS[order["fulfillment_method"]][0]
         fee = f"₪{order['delivery_fee'] / 100:g}" if order["delivery_fee"] else "ללא תשלום"
         tracking = (f"תודה על ההזמנה!\n{method} · {fee}\n"
                     f"סך הכול: ₪{order['total'] / 100:,.2f}\n"
                     f"למעקב: {base}/track/{order['token']}")
-        channels = [("sent_at", send, (order["email"], f"הזמנה #{number} | אורי בשמים", tracking))]
+        channels = [("sent_at", send, (order["email"], f"הזמנה #{number} | Royal Scents", tracking))]
         if email:
             channels.append(("admin_email_sent_at", send, (email, title, alert)))
         if telegram:

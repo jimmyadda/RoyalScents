@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f1eb">
+<meta name="theme-color" content="#5b0018">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+<link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
+<link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
-<title>{% block title %}אורי בשמים{% endblock %}</title>
+<title>{% block title %}Royal Scents{% endblock %}</title>
 {% block head %}{% endblock %}
 <script src="{{ url_for('static', filename='main.js') }}" defer></script>
 <script src="{{ url_for('static', filename='accessibility.js') }}" defer></script>
@@ -17,7 +20,10 @@
 <body>
 <a class="skip-link" href="#content">דילוג לתוכן הראשי</a>
 <header class="bar">
-  <a class="brand" dir="ltr" aria-label="אורי בשמים" href="{{ url_for('pages.home') }}">ORI<span>PARFUMS</span></a>
+  <a class="brand" dir="ltr" aria-label="Royal Scents" href="{{ url_for('pages.home') }}">
+    <img src="{{ url_for('static', filename='royal-scents-icon.png') }}" alt="" width="42" height="42">
+    <span>Royal Scents</span>
+  </a>
   <nav aria-label="ניווט ראשי">
     <a href="{{ url_for('pages.home') }}#collection">הקולקציה</a>
     <a href="{{ url_for('pages.my_orders') }}">ההזמנות שלי</a>
