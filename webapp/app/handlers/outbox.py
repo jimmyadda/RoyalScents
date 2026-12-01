@@ -14,28 +14,37 @@ def send_telegram(content):
 
 def send_pending(order_id=None):
     config = current_app.config
-    email = config["ORDER_ALERT_EMAIL"]
+    admin_recipients = set(config["ADMIN_EMAILS"])
+    if config["ORDER_ALERT_EMAIL"]:
+        admin_recipients.add(config["ORDER_ALERT_EMAIL"].lower())
+    admin_recipients = sorted(admin_recipients)
     telegram = bool(config["TELEGRAM_ADMIN_ALERTS"] and config["TELEGRAM_SERVICE_URL"])
     with connection() as db:
-        orders = db.execute("""SELECT o.id,o.token,o.fulfillment_method,o.delivery_fee,o.total,c.email FROM email_outbox e
+        orders = db.execute("""SELECT o.id,o.token,o.fulfillment_method,o.delivery_fee,o.total,
+            o.name,o.phone,o.address,c.email FROM email_outbox e
             JOIN orders o ON e.order_id=o.id JOIN clients c ON c.id=o.client_id
             WHERE (e.sent_at IS NULL OR (? AND e.admin_email_sent_at IS NULL)
                    OR (? AND e.telegram_sent_at IS NULL))
-            AND (? IS NULL OR o.id=?)""", (bool(email), telegram, order_id, order_id)).fetchall()
+            AND (? IS NULL OR o.id=?)""", (bool(admin_recipients), telegram, order_id, order_id)).fetchall()
     failures = 0
     for order in orders:
         number = order["id"]
         base = config["PUBLIC_URL"]
-        title = f"הזמנה חדשה #{number} | Royal Scents"
-        alert = f"{title}\nלפרטי ההזמנה: {base}/admin/orders/{number}"
+        title = f"📦 הזמנה חדשה #{number} | Royal Scents"
         method = OPTIONS[order["fulfillment_method"]][0]
         fee = f"₪{order['delivery_fee'] / 100:g}" if order["delivery_fee"] else "ללא תשלום"
+        destination = f"\nכתובת: {order['address']}" if order["address"] else ""
+        alert = (f"התקבלה הזמנה חדשה #{number}.\n"
+                 f"לקוח: {order['name']}\nטלפון: {order['phone']}\n"
+                 f"אופן קבלה: {method}{destination}\n"
+                 f"סך הכול: ₪{order['total'] / 100:,.2f}\n"
+                 f"לניהול ההזמנה: {base}/admin/orders/{number}")
         tracking = (f"תודה על ההזמנה!\n{method} · {fee}\n"
                     f"סך הכול: ₪{order['total'] / 100:,.2f}\n"
                     f"למעקב: {base}/track/{order['token']}")
-        channels = [("sent_at", send, (order["email"], f"הזמנה #{number} | Royal Scents", tracking))]
-        if email:
-            channels.append(("admin_email_sent_at", send, (email, title, alert)))
+        channels = [("sent_at", send, (order["email"], f"📦 הזמנה #{number} | Royal Scents", tracking))]
+        if admin_recipients:
+            channels.append(("admin_email_sent_at", send, (admin_recipients, title, alert)))
         if telegram:
             channels.append(("telegram_sent_at", send_telegram, (alert,)))
         for column, sender, arguments in channels:

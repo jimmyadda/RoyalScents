@@ -227,3 +227,10 @@ html[data-accessibility-readable] h1, html[data-accessibility-readable] h2, html
 .destination-map { height: clamp(220px, 44vh, 340px); border-radius: 10px; z-index: 0; }
 .destination-picker .coordinates { margin-top: 8px; }
 [data-destination-message]:empty { display: none; }
+.map-marker-red { background: transparent; border: 0; }
+.map-marker-red span { display: block; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; background: #d71920; box-shadow: 0 2px 8px #0008; }
+.button.danger { background: #a32632; color: #fff; }
+.danger-zone { border: 2px solid #a32632; }
+.danger-zone h1 { color: #821d28; }
+.reset-counts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.reset-counts span { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }

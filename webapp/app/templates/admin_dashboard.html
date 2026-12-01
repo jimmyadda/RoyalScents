@@ -9,6 +9,7 @@
     <a class="button" href="{{ url_for('pages.admin_orders') }}">ניהול הזמנות</a>
     <a class="button secondary" href="{{ url_for('pages.admin_inventory') }}">ניהול מלאי</a>
     <a class="button secondary" href="{{ url_for('pages.admin_drivers') }}">ניהול נהגים</a>
+    <a class="button danger" href="{{ url_for('pages.admin_test_data') }}">מחיקת נתוני בדיקה</a>
   </nav>
   <form class="signout" method="post" action="{{ url_for('pages.logout') }}">
     <input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="chip">יציאה מהחשבון</button>

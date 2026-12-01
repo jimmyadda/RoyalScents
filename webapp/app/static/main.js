@@ -159,7 +159,12 @@ document.querySelectorAll("[data-destination-picker]").forEach((picker) => {
     } else if (marker) {
       marker.setLatLng(point);
     } else {
-      marker = L.marker(point, { title: "נקודת המסירה" }).addTo(map);
+      const redMarker = L.divIcon({
+        className: "map-marker-red",
+        html: "<span aria-hidden=\"true\"></span>",
+        iconSize: [24, 24], iconAnchor: [12, 12], tooltipAnchor: [0, -14],
+      });
+      marker = L.marker(point, { title: "נקודת המסירה", icon: redMarker }).addTo(map);
     }
   }
 
@@ -266,8 +271,13 @@ if (tracker) {
     }
     map.invalidateSize();
     layer.clearLayers();
-    L.marker(data.courier, { title: "שליח" }).addTo(layer).bindTooltip("שליח");
-    if (data.destination) L.marker(data.destination, { title: "יעד המשלוח" }).addTo(layer).bindTooltip("יעד");
+    const redMarker = L.divIcon({
+      className: "map-marker-red",
+      html: "<span aria-hidden=\"true\"></span>",
+      iconSize: [24, 24], iconAnchor: [12, 12], tooltipAnchor: [0, -14],
+    });
+    L.marker(data.courier, { title: "שליח", icon: redMarker }).addTo(layer).bindTooltip("שליח");
+    if (data.destination) L.marker(data.destination, { title: "יעד המשלוח", icon: redMarker }).addTo(layer).bindTooltip("יעד");
     if (data.route) L.geoJSON(data.route, { style: { color: "#501e30", weight: 4 } }).addTo(layer);
     if (!fitted || Boolean(data.destination) !== hadDestination) {
       if (data.destination) map.fitBounds([data.courier, data.destination], { padding: [28, 28], maxZoom: 16 });

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}מחיקת נתוני בדיקה | Royal Scents{% endblock %}
+{% block content %}
+<section class="panel danger-zone">
+  <a class="back" href="{{ url_for('pages.admin_dashboard') }}">→ חזרה לפאנל הניהול</a>
+  <p class="eyebrow">DANGER ZONE</p>
+  <h1>מחיקת נתוני בדיקה</h1>
+  <p>הפעולה מוחקת לצמיתות הזמנות, סלים, פריטים, מלאי, מבצעים, נהגים וחיבורי Telegram של נהגים.</p>
+  <p><strong>חשבונות לקוחות, הרשאות מנהלים, מותגים וקטגוריות יישמרו.</strong></p>
+  <div class="reset-counts" aria-label="נתונים למחיקה">
+    <span>הזמנות: <b>{{ counts.orders }}</b></span>
+    <span>פריטים: <b>{{ counts.items }}</b></span>
+    <span>נהגים: <b>{{ counts.drivers }}</b></span>
+  </div>
+  <form class="stack" method="post" action="{{ url_for('pages.admin_test_data') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>להשלמת הפעולה יש להקליד <bdi>DELETE</bdi>
+      <input name="confirmation" autocomplete="off" required pattern="DELETE">
+    </label>
+    <button class="button danger" type="submit" onclick="return confirm('למחוק לצמיתות את כל נתוני הבדיקה?')">מחיקה לצמיתות</button>
+  </form>
+</section>
+{% endblock %}

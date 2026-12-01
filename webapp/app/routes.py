@@ -11,7 +11,7 @@ from flask import (Blueprint, abort, current_app, flash, jsonify, redirect,
                    render_template, request, session, url_for)
 
 from .commands import GENDERS
-from .handlers import auth, bot_service, delivery, geocoding, shop, telegram_links
+from .handlers import auth, bot_service, delivery, geocoding, maintenance, shop, telegram_links
 from .handlers.outbox import send_pending
 from .mail import send
 from .perfume_descriptions import DESCRIPTIONS
@@ -109,7 +109,7 @@ def start_code(email, subject=None, password=None):
             flash("אם הפרטים תואמים, קוד אימות יישלח למייל.")
             return redirect(url_for("pages.login"), 303)
         challenge, code = issued
-        send(email, "קוד האימות שלך | Royal Scents", f"קוד האימות: {code}. הקוד תקף ל־10 דקות.")
+        send(email, "👤 קוד האימות שלך | Royal Scents", f"קוד האימות: {code}. הקוד תקף ל־10 דקות.")
     except ValueError as error:
         flash(str(error))
     except (OSError, requests.RequestException):
@@ -193,7 +193,8 @@ def order():
         if method == "delivery":
             destination = delivery.parse_destination(request.form.get("latitude", ""), request.form.get("longitude", ""))
         order_id, token = shop.place_order(
-            cart_id(), session["client"], name, address, phone, bool(cfg["ORDER_ALERT_EMAIL"]),
+            cart_id(), session["client"], name, address, phone,
+            bool(cfg["ORDER_ALERT_EMAIL"] or cfg["ADMIN_EMAILS"]),
             bool(cfg["TELEGRAM_ADMIN_ALERTS"] and cfg["TELEGRAM_SERVICE_URL"]), fulfillment_method=method, destination=destination
         )
     except ValueError as error:
@@ -350,6 +351,20 @@ def admin_required(view):
 @admin_required
 def admin_dashboard():
     return render_template("admin_dashboard.html")
+
+
+@pages.route("/admin/test-data", methods=["GET", "POST"])
+@admin_required
+def admin_test_data():
+    if request.method == "POST":
+        if request.form.get("confirmation", "").strip() != "DELETE":
+            flash("יש להקליד DELETE כדי לאשר את מחיקת נתוני הבדיקה.")
+        else:
+            deleted = maintenance.clear_test_data()
+            session.pop("cart", None)
+            flash("נתוני הבדיקה נמחקו: " + ", ".join(f"{label} {count}" for label, count in deleted.items()) + ".")
+            return redirect(url_for("pages.admin_test_data"), 303)
+    return render_template("admin_test_data.html", counts=maintenance.test_data_counts())
 
 
 @pages.get("/admin/orders")
